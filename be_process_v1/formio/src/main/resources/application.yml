@@ -1,0 +1,6 @@
+#spring.application.name=formio
+spring:
+  application:
+    name: formio
+  config:
+    import: optional:configserver:http://localhost:8888

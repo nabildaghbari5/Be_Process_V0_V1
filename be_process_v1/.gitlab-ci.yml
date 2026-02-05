@@ -1,0 +1,11 @@
+include:
+  - local: 'pipelines/config-server-pipeline.yml'
+  - local: 'pipelines/discovery-server-pipeline.yml'
+  - local: 'pipelines/gateway-server-pipeline.yml'
+  - local: 'pipelines/auth-server-pipeline.yml'
+  - local: 'pipelines/process-server-pipeline.yml'
+stages:
+  - compile
+  - test
+  - build
+  - docker

@@ -1,0 +1,39 @@
+eureka:
+  client:
+    register-with-eureka: false
+
+server:
+  port: 8222
+
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOrigins: "http://localhost:4200"
+            allowedMethods: "GET, POST, PUT, DELETE,PATCH,OPTIONS"
+            allowedHeaders: "*"
+            allow-credentials: true
+      routes:
+        - id: authService
+          uri: lb://authService
+          predicates:
+            - Path=/api/**
+        - id: process
+          uri: lb://process
+          predicates:
+            - Path=/process/api/v1/**
+        - id: formio
+          uri: lb://formio
+          predicates:
+            - Path=/formio/api/v1/**
+        - id: ged-cloud
+          uri: lb://ged-cloud
+          predicates:
+            - Path=/ged-cloud/api/v1/**

@@ -1,0 +1,28 @@
+eureka:
+  instance:
+    hostname: discovery-service
+  client:
+    service-url:
+      defaultZone: http://discovery-service:8761/eureka
+
+
+server:
+  port: 8090
+
+spring:
+  application:
+    name: formio
+
+  data:
+    mongodb:
+      database: formiodb
+      host: localhost
+      port: 27017
+
+  # Activer la création automatique de collections si elles n'existent pas.
+  jpa:
+    show-sql: true
+    generate-ddl: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MongoDialect

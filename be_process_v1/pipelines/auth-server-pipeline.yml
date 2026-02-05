@@ -1,0 +1,61 @@
+stages:
+  - compile
+  - test
+  - build
+  - docker
+
+compile-auth-service:
+  stage: compile
+  image: maven:3.8.7-openjdk-18
+  script:
+    - echo "Compilation du projet auth-server"
+    - cd auth-service
+    - mvn clean compile
+  artifacts:
+    paths:
+      - auth-service/target/
+
+test-auth-service:
+  stage: test
+  image: maven:3.8.7-openjdk-18
+  script:
+    - echo "Tests unitaires pour auth-service"
+    - cd auth-service
+    - mvn clean test
+  needs: ["compile-auth-service"]
+
+build-auth-service:
+  stage: build
+  image: maven:3.8.7-openjdk-18
+  script:
+    - echo "Construction du projet auth-service"
+    - cd auth-service
+    - mvn clean package
+  needs: ["test-auth-service"]
+  artifacts:
+    paths:
+      - auth-service/target/
+
+docker-build-auth-service:
+  stage: docker
+  services:
+    - docker:20.10.7-dind
+  image: docker:20.10.7
+  script:
+    - echo "Construction de l'image Docker pour auth-service"
+    - docker build -t $DOCKER_HUB_USERNAME/auth-service:latest -f ./auth-service/Dockerfile ./auth-service
+    - echo "Pousser l'image Docker sur Docker Hub"
+    - docker login -u "$DOCKER_HUB_USERNAME" -p "$DOCKER_HUB_ACCESS_TOKEN"
+    - docker push $DOCKER_HUB_USERNAME/auth-service:latest
+  needs: ["build-auth-service"]
+
+# Variables globales pour Docker
+variables:
+  DOCKER_DRIVER: overlay2
+  MAVEN_OPTS: "-Dmaven.repo.local=/cache/.m2/repository"
+
+cache:
+  key: "$CI_COMMIT_REF_SLUG"
+  paths:
+    - /cache/.m2/repository
+    - target/

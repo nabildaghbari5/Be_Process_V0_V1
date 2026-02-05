@@ -1,0 +1,8 @@
+spring:
+  profiles:
+    active: dev
+  application:
+    name: authService
+  servlet:
+    multipart:
+      max-file-size: 50MB

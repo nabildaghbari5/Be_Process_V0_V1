@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: process
+  config:
+    import: optional:configserver:http://localhost:8888
+
+application:
+  security:
+    jwt:
+      secret-key: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+      expiration: 86400000 # a day
+      refresh-token:
+        expiration: 604800000 # 7 days
+
+camunda:
+  bpm:
+    connectors:
+       enabled: true  # Cela active les connecteurs Camunda, y compris le connecteur HTTP
+    extension-elements:
+      - classpath: /META-INF/extensions/http-connector.xml  # Le connecteur HTTP, si vous avez une configuration spécifique
+    admin-user:
+      id: demo
+      password: demo
+    auto-deployment-enabled: true
+    history-level: full
+    database:
+      schema-update: true
+      type: mysql
+    webapp:
+      application-path: /camunda
+    metrics:
+      enabled: false
+      db-reporter-activate: false

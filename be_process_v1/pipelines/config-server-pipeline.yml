@@ -1,0 +1,61 @@
+stages:
+  - compile
+  - test
+  - build
+  - docker
+
+compile-config-server:
+  stage: compile
+  image: maven:3.8.7-openjdk-18
+  script:
+    - echo "Compilation du projet config-server"
+    - cd config-server
+    - mvn clean compile
+  artifacts:
+    paths:
+      - config-server/target/
+
+test-config-server:
+  stage: test
+  image: maven:3.8.7-openjdk-18
+  script:
+    - echo "Tests unitaires pour config-server"
+    - cd config-server
+    - mvn clean test
+  needs: ["compile-config-server"]
+
+build-config-server:
+  stage: build
+  image: maven:3.8.7-openjdk-18
+  script:
+    - echo "Construction du projet config-server"
+    - cd config-server
+    - mvn clean package
+  needs: ["test-config-server"]
+  artifacts:
+    paths:
+      - config-server/target/
+
+docker-build-config-server:
+  stage: docker
+  services:
+    - docker:20.10.7-dind
+  image: docker:20.10.7
+  script:
+    - echo "Construction de l'image Docker pour config-server"
+    - docker build -t $DOCKER_HUB_USERNAME/config-server:latest -f ./config-server/Dockerfile ./config-server
+    - echo "Pousser l'image Docker sur Docker Hub"
+    - docker login -u "$DOCKER_HUB_USERNAME" -p "$DOCKER_HUB_ACCESS_TOKEN"
+    - docker push $DOCKER_HUB_USERNAME/config-server:latest
+  needs: ["build-config-server"]
+
+# Variables globales pour Docker
+variables:
+  DOCKER_DRIVER: overlay2
+  MAVEN_OPTS: "-Dmaven.repo.local=/cache/.m2/repository"
+
+cache:
+  key: "$CI_COMMIT_REF_SLUG"
+  paths:
+    - /cache/.m2/repository
+    - target/

@@ -1,0 +1,101 @@
+
+services:
+  mysql:
+    container_name: mysql
+    image: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: authService
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql:/var/lib/mysql
+    networks:
+      - spring-boot-network
+  config-server:
+    container_name: config-server
+  # image: $DOCKER_HUB_USERNAME/config-server:latest lorsque on deploy application
+    build:
+      context: ./config-server
+      dockerfile: Dockerfile
+    ports:
+      - "8888:8888"
+    networks:
+      - spring-boot-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8888/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  discovery-service:
+    container_name: discovery-service
+    build:
+      context: ./discovery
+      dockerfile: Dockerfile
+    ports:
+      - "8761:8761"
+    depends_on:
+      config-server:
+        condition: service_healthy
+    networks:
+      - spring-boot-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 10s   # Augmenter le délai pour permettre au service de démarrer
+      timeout: 5s     # Plus de temps pour la réponse
+      retries: 5      # Plus de tentatives avant de marquer comme "unhealthy"
+
+  api-gateway:
+    container_name: api-gateway
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    ports:
+      - "8222:8222"
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+    networks:
+      - spring-boot-network
+
+  auth-service:
+    container_name: auth-service
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    ports:
+        - "8060:8060"
+    networks:
+        - spring-boot-network
+    depends_on:
+        - mysql
+        - api-gateway
+  process:
+    container_name: process
+    build:
+      context: ./process
+      dockerfile: Dockerfile
+    ports:
+      - "8050:8050"
+    networks:
+      - spring-boot-network
+    depends_on:
+      - mysql
+      - api-gateway
+  fontend:
+    container_name: frontend-process
+    image: frontend-process
+    ports:
+      - "8080:80"
+    networks:
+      - spring-boot-network
+    depends_on:
+      - process
+volumes:
+  mysql:
+
+
+networks:
+  spring-boot-network:
+    driver: bridge
